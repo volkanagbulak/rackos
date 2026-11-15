@@ -91,18 +91,102 @@ async function fromOpenLibrary(isbn: string): Promise<LookupResult | null> {
   };
 }
 
-/** Looks the ISBN up on Google Books, then Open Library. Fills gaps from the second source. */
+const BROWSER_UA =
+  'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
+
+const decodeHtml = (t: string) =>
+  t
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&nbsp;/g, ' ')
+    .trim();
+
+/** Text lines of an HTML page, tags removed. */
+function htmlLines(html: string): string[] {
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<[^>]+>/g, '\n')
+    .split('\n')
+    .map((l) => decodeHtml(l))
+    .filter(Boolean);
+}
+
+/** Value after a "Label:" line, on the same line or the next one. */
+function field(lines: string[], label: string): string | null {
+  const i = lines.findIndex((l) => l.startsWith(label));
+  if (i < 0) return null;
+  const rest = lines[i].slice(label.length).trim();
+  return rest || lines[i + 1] || null;
+}
+
+/** D&R: searching a barcode redirects to the product page. Best source for Turkish editions. */
+export async function fromDR(isbn: string, ms = 7000): Promise<LookupResult | null> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(`https://www.dr.com.tr/search?q=${isbn}`, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'tr-TR,tr;q=0.9' },
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const canonical = html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i)?.[1] ?? '';
+    const urunno = (res.url.match(/urunno=(\d+)/) ?? canonical.match(/urunno=(\d+)/))?.[1];
+    if (!urunno) return null;
+    const lines = htmlLines(html);
+    if (!lines.some((l) => l.replace(/\D/g, '') === isbn)) return null; // make sure it is this barcode
+    const pageTitle = decodeHtml(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? '');
+    const tm = pageTitle.match(/^(.*?)\s*\(([^)]*)\)\s*-\s*Fiyat/);
+    const title = field(lines, 'Kitap Adı:') ?? tm?.[1] ?? null;
+    if (!title) return null;
+    const pages = Number(field(lines, 'Sayfa Sayısı:')?.replace(/\D/g, '') || '') || null;
+    const og = html.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i)?.[1];
+    return {
+      title,
+      author: field(lines, 'Yazar:') ?? tm?.[2] ?? null,
+      publisher: field(lines, 'Yayınevi:'),
+      pageCount: pages,
+      coverUrl: og ? decodeHtml(og) : `https://i.dr.com.tr/cache/500x400-0/originals/${urunno}-1.jpg`,
+    };
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+const merge = (a: LookupResult, b: LookupResult): LookupResult => ({
+  title: a.title,
+  author: a.author ?? b.author,
+  publisher: a.publisher ?? b.publisher,
+  pageCount: a.pageCount ?? b.pageCount,
+  coverUrl: a.coverUrl ?? b.coverUrl,
+});
+
+/** D&R first (Turkish editions), then Open Library and Google Books to fill gaps. */
 export async function lookupIsbn(isbn: string): Promise<LookupResult | null> {
-  const g = await fromGoogle(isbn).catch(() => null);
-  if (g && g.coverUrl && g.pageCount) return g;
-  const o = await fromOpenLibrary(isbn).catch(() => null);
-  if (!g) return o;
-  if (!o) return g;
-  return {
-    title: g.title,
-    author: g.author ?? o.author,
-    publisher: g.publisher ?? o.publisher,
-    pageCount: g.pageCount ?? o.pageCount,
-    coverUrl: g.coverUrl ?? o.coverUrl,
-  };
+  const [d, o, g] = await Promise.all([
+    fromDR(isbn).catch(() => null),
+    fromOpenLibrary(isbn).catch(() => null),
+    fromGoogle(isbn).catch(() => null),
+  ]);
+  const found = [d, g, o].filter((x): x is LookupResult => !!x);
+  if (!found.length) return null;
+  const r = found.reduce(merge);
+  if (!r.coverUrl) r.coverUrl = await openLibraryCoverByIsbn(isbn).catch(() => null);
+  return r;
+}
+
+/** Open Library often has a cover for the ISBN even when its book record has none. */
+async function openLibraryCoverByIsbn(isbn: string, ms = 6000): Promise<string | null> {
+  const url = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    // default=false makes it answer 404 instead of a blank placeholder image
+    const res = await fetch(`${url}?default=false`, { method: 'HEAD', signal: ctrl.signal });
+    return res.ok ? url : null;
+  } finally {
+    clearTimeout(t);
+  }
 }

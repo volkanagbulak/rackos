@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { migrate } from '@/lib/db';
+import { CloudAgent } from '@/components/cloud';
 import { C } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -38,6 +39,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SQLiteProvider databaseName="kitapligim.db" onInit={migrate}>
         <StatusBar style="light" />
+        <CloudAgent />
         <Stack
           screenOptions={{
             headerShown: false,

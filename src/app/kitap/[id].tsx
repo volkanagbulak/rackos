@@ -5,13 +5,13 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { Cover, StatusPicker } from '@/components/book';
 import { CoverSheet } from '@/components/cover-sheet';
+import { DatePickerSheet, plusDays, plusMonths, todayNoon } from '@/components/date-picker';
 import {
   BackBar,
   Chamfer,
   Chip,
   Display,
   Field,
-  GhostButton,
   IconButton,
   IconCam,
   IconTrash,
@@ -40,7 +40,7 @@ import {
   toggleShelf,
   updateBook,
 } from '@/lib/db';
-import { fmtDate, fmtShort, parseTrDate, recNo, terminalName, upperTr } from '@/lib/format';
+import { fmtDate, fmtShort, recNo, terminalName, upperTr } from '@/lib/format';
 import { normalizeIsbn } from '@/lib/isbn';
 import type { BookRow, Mood, Quote, Shelf } from '@/lib/types';
 import { C, F } from '@/theme';
@@ -417,41 +417,22 @@ export default function BookDetail() {
         ) : null}
       </Sheet>
 
-      <Sheet visible={editor?.kind === 'date'} onClose={() => setEditor(null)}>
-        {editor?.kind === 'date' ? (
-          <>
-            <SectionLabel>{editor.key === 'started_at' ? 'BAŞLADIĞIN TARİH' : 'BİTİRDİĞİN TARİH'}</SectionLabel>
-            <Field value={draft} onChangeText={setDraft} placeholder="gg.aa.yyyy" keyboardType="numbers-and-punctuation" autoFocus />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <GhostButton
-                style={{ flex: 1 }}
-                label="BUGÜN"
-                onPress={async () => {
-                  await patch({ [editor.key]: new Date().toISOString() });
-                  setEditor(null);
-                }}
-              />
-              <GhostButton
-                style={{ flex: 1 }}
-                label="TEMİZLE"
-                onPress={async () => {
-                  await patch({ [editor.key]: null });
-                  setEditor(null);
-                }}
-              />
-            </View>
-            <PrimaryButton
-              label="KAYDET"
-              onPress={async () => {
-                const iso = parseTrDate(draft);
-                if (!iso) return Alert.alert('Tarih hatalı', 'gg.aa.yyyy şeklinde yaz, örn. 08.11.2026');
-                await patch({ [editor.key]: iso });
-                setEditor(null);
-              }}
-            />
-          </>
-        ) : null}
-      </Sheet>
+      <DatePickerSheet
+        visible={editor?.kind === 'date'}
+        onClose={() => setEditor(null)}
+        value={editor?.kind === 'date' && book[editor.key] ? new Date(book[editor.key] as string) : null}
+        clearable
+        min={editor?.kind === 'date' && editor.key === 'finished_at' && book.started_at ? new Date(book.started_at) : null}
+        quick={[
+          { label: 'BUGÜN', date: todayNoon() },
+          { label: 'DÜN', date: plusDays(todayNoon(), -1) },
+          { label: '1 HAFTA ÖNCE', date: plusDays(todayNoon(), -7) },
+          { label: '1 AY ÖNCE', date: plusMonths(todayNoon(), -1) },
+        ]}
+        onPick={(d) => {
+          if (editor?.kind === 'date') patch({ [editor.key]: d ? d.toISOString() : null });
+        }}
+      />
 
       <Sheet visible={editor?.kind === 'notes'} onClose={() => setEditor(null)}>
         <SectionLabel>NOTLAR</SectionLabel>

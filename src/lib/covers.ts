@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 
-function coversDir(): Directory {
+export function coversDir(): Directory {
   const dir = new Directory(Paths.document, 'covers');
   if (!dir.exists) dir.create({ intermediates: true });
   return dir;

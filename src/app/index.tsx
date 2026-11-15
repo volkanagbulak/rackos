@@ -5,6 +5,7 @@ import { FlatList, Pressable, View } from 'react-native';
 
 import { BookCard } from '@/components/book';
 import { LogLine } from '@/components/log';
+import { CloudChip, RestoreOffer } from '@/components/cloud';
 import { BottomNav, Hud, IconButton, IconSearch, IconX, Screen, SysHeader, T } from '@/components/ui';
 import { listBooks, listBooksInShelf, listShelves, recentActivity } from '@/lib/db';
 import { terminalName } from '@/lib/format';
@@ -28,24 +29,29 @@ export default function Library() {
   const [shelfName, setShelfName] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('tumu');
 
+  const load = useCallback(
+    async (alive: () => boolean = () => true) => {
+      const [b, a, shelves] = await Promise.all([
+        shelfId ? listBooksInShelf(db, shelfId) : listBooks(db),
+        recentActivity(db, 3),
+        shelfId ? listShelves(db) : Promise.resolve([]),
+      ]);
+      if (!alive()) return;
+      setBooks(b);
+      setLog(a);
+      setShelfName(shelfId ? (shelves.find((s) => s.id === shelfId)?.name ?? null) : null);
+    },
+    [db, shelfId],
+  );
+
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      (async () => {
-        const [b, a, shelves] = await Promise.all([
-          shelfId ? listBooksInShelf(db, shelfId) : listBooks(db),
-          recentActivity(db, 3),
-          shelfId ? listShelves(db) : Promise.resolve([]),
-        ]);
-        if (!alive) return;
-        setBooks(b);
-        setLog(a);
-        setShelfName(shelfId ? (shelves.find((s) => s.id === shelfId)?.name ?? null) : null);
-      })();
+      load(() => alive);
       return () => {
         alive = false;
       };
-    }, [db, shelfId]),
+    }, [load]),
   );
 
   const shown = useMemo(() => {
@@ -67,7 +73,7 @@ export default function Library() {
       <SysHeader
         sys="RACK//OS v1.0"
         title="KİTAPLIĞIM"
-        sysRight={<T style={{ fontSize: 11, color: C.yellow }}>● ONLINE</T>}
+        sysRight={<CloudChip />}
         right={
           <IconButton label="Ara" onPress={() => router.push('/arama')}>
             <IconSearch />
@@ -77,6 +83,7 @@ export default function Library() {
       <T style={{ fontSize: 11, color: C.gray, paddingHorizontal: 20, marginTop: -4, marginBottom: 12 }}>
         {`${books.length} KAYIT · ${active} AKTİF · ${out} DIŞARIDA`}
       </T>
+      <RestoreOffer onRestored={() => load()} />
 
       <Hud style={{ marginHorizontal: 16, marginBottom: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
