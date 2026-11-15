@@ -1,0 +1,51 @@
+import { ChakraPetch_600SemiBold, ChakraPetch_700Bold, useFonts as useChakra } from '@expo-google-fonts/chakra-petch';
+import {
+  JetBrainsMono_400Regular,
+  JetBrainsMono_500Medium,
+  JetBrainsMono_700Bold,
+  JetBrainsMono_800ExtraBold,
+  useFonts as useMono,
+} from '@expo-google-fonts/jetbrains-mono';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { migrate } from '@/lib/db';
+import { C } from '@/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [monoLoaded] = useMono({
+    JetBrainsMono_400Regular,
+    JetBrainsMono_500Medium,
+    JetBrainsMono_700Bold,
+    JetBrainsMono_800ExtraBold,
+  });
+  const [chakraLoaded] = useChakra({ ChakraPetch_600SemiBold, ChakraPetch_700Bold });
+  const ready = monoLoaded && chakraLoaded;
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+
+  return (
+    <SafeAreaProvider>
+      <SQLiteProvider databaseName="kitapligim.db" onInit={migrate}>
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: C.bg },
+            animation: 'fade',
+          }}
+        />
+      </SQLiteProvider>
+    </SafeAreaProvider>
+  );
+}
