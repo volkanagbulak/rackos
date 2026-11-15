@@ -10,6 +10,8 @@ export interface Book {
   publisher: string | null;
   page_count: number | null;
   cover_uri: string | null;
+  /** Internet address the cover was downloaded from; null for your own photos. */
+  cover_source: string | null;
   cover_color: string;
   status: Status;
   current_page: number;

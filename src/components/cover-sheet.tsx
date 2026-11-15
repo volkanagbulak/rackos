@@ -15,7 +15,8 @@ interface Props {
   hasCover: boolean;
   color: string;
   /** New stored cover uri. The caller deletes the old file if it owned one. */
-  onCover: (uri: string | null) => void;
+  /** source: the internet address for downloaded covers, null for photos and removal */
+  onCover: (uri: string | null, source: string | null) => void;
   onColor: (color: string) => void;
 }
 
@@ -25,7 +26,7 @@ export function CoverSheet({ visible, onClose, isbn, hasCover, color, onCover, o
   const pick = async (source: 'camera' | 'gallery') => {
     const uri = await pickCover(source);
     if (uri) {
-      onCover(uri);
+      onCover(uri, null);
       onClose();
     }
   };
@@ -39,7 +40,7 @@ export function CoverSheet({ visible, onClose, isbn, hasCover, color, onCover, o
         Alert.alert('Kapak bulunamadı', 'Bu ISBN için internette kapak yok. Fotoğrafını çekebilirsin.');
         return;
       }
-      onCover(await saveRemoteCover(r.coverUrl));
+      onCover(await saveRemoteCover(r.coverUrl), r.coverUrl);
       onClose();
     } finally {
       setBusy(false);
@@ -65,7 +66,7 @@ export function CoverSheet({ visible, onClose, isbn, hasCover, color, onCover, o
           label="KAPAĞI KALDIR"
           icon={<IconTrash />}
           onPress={() => {
-            onCover(null);
+            onCover(null, null);
             onClose();
           }}
         />

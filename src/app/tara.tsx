@@ -62,6 +62,7 @@ export default function Scan() {
         publisher: r.publisher,
         page_count: r.pageCount,
         cover_uri: cover,
+        cover_source: r.coverUrl,
       });
       router.replace(`/kitap/${id}`);
     } catch {

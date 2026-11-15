@@ -216,7 +216,8 @@ async function upload(db: SQLiteDatabase, kind: BackupMeta['kind']) {
   const at = new Date().toISOString();
   const id = kind === 'daily' ? dayId() : `pre-${Date.now()}`;
   await withTimeout(writeSnapshot(u.uid, { id, at, kind, summary: s.text, big: s.big, hash }, json), TIMEOUT * 2);
-  await withTimeout(extraUpload(db, u.uid), TIMEOUT * 4);
+  // extras (RACK's own photos) are resumable; a slow or failed one must not fail the backup itself
+  await withTimeout(extraUpload(db, u.uid), TIMEOUT * 4).catch(() => {});
   return { at, hash };
 }
 
@@ -273,7 +274,7 @@ export async function restore(db: SQLiteDatabase, id: string) {
     if (!s.empty) await upload(db, 'pre-restore');
     const { tables } = await withTimeout(readSnapshot(u.uid, id), TIMEOUT * 2);
     await importDb(db, tables);
-    await withTimeout(extraRestore(db, u.uid), TIMEOUT * 4);
+    await withTimeout(extraRestore(db, u.uid), TIMEOUT * 4).catch(() => {});
     await afterRestore(db);
     const { hash } = await snapshotJson(db);
     await AsyncStorage.setItem(K.lastHash, hash);

@@ -3,13 +3,22 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { colorForTitle } from './format';
 import type { Activity, ActivityKind, Book, BookRow, Loan, Mood, Quote, Shelf, Status } from './types';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const current = row?.user_version ?? 0;
   if (current >= SCHEMA_VERSION) return;
+  if (current < 1) await createV1(db);
+  if (current < 2) {
+    // v2: where an internet cover came from, so backups can store the link instead of the image
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(books)');
+    if (!cols.some((c) => c.name === 'cover_source')) await db.execAsync('ALTER TABLE books ADD COLUMN cover_source TEXT');
+  }
+  await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+}
 
+async function createV1(db: SQLiteDatabase): Promise<void> {
   await db.execAsync(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
@@ -70,7 +79,6 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       value TEXT NOT NULL
     );
   `);
-  await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 }
 
 const now = () => new Date().toISOString();
@@ -108,6 +116,7 @@ export interface NewBook {
   publisher?: string | null;
   page_count?: number | null;
   cover_uri?: string | null;
+  cover_source?: string | null;
   cover_color?: string | null;
   status?: Status;
 }
@@ -116,14 +125,15 @@ export async function addBook(db: SQLiteDatabase, b: NewBook): Promise<number> {
   const status = b.status ?? 'okunacak';
   const ts = now();
   const res = await db.runAsync(
-    `INSERT INTO books (isbn, title, author, publisher, page_count, cover_uri, cover_color, status, started_at, finished_at, current_page, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO books (isbn, title, author, publisher, page_count, cover_uri, cover_source, cover_color, status, started_at, finished_at, current_page, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     b.isbn ?? null,
     b.title.trim(),
     b.author?.trim() || null,
     b.publisher?.trim() || null,
     b.page_count ?? null,
     b.cover_uri ?? null,
+    b.cover_source ?? null,
     b.cover_color ?? colorForTitle(b.title),
     status,
     status === 'okunuyor' || status === 'okundu' ? ts : null,
@@ -145,6 +155,7 @@ export type BookPatch = Partial<
     | 'publisher'
     | 'page_count'
     | 'cover_uri'
+    | 'cover_source'
     | 'cover_color'
     | 'current_page'
     | 'started_at'

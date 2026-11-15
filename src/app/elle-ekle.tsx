@@ -23,6 +23,7 @@ export default function ManualAdd() {
   const [pages, setPages] = useState('');
   const [status, setStatus] = useState<Status>('okunacak');
   const [cover, setCover] = useState<string | null>(null);
+  const [coverSource, setCoverSource] = useState<string | null>(null);
   const [color, setColor] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -48,6 +49,7 @@ export default function ManualAdd() {
         publisher,
         page_count: pages ? Number(pages) || null : null,
         cover_uri: cover,
+        cover_source: coverSource,
         cover_color: effectiveColor,
         status,
       });
@@ -116,9 +118,10 @@ export default function ManualAdd() {
         isbn={normalizeIsbn(isbn)}
         hasCover={!!cover}
         color={effectiveColor}
-        onCover={(uri) => {
+        onCover={(uri, source) => {
           deleteCover(cover);
           setCover(uri);
+          setCoverSource(source);
         }}
         onColor={setColor}
       />

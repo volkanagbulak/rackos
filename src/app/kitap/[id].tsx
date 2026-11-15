@@ -395,9 +395,9 @@ export default function BookDetail() {
         isbn={book.isbn}
         hasCover={!!book.cover_uri}
         color={book.cover_color}
-        onCover={async (uri) => {
+        onCover={async (uri, source) => {
           deleteCover(book.cover_uri);
-          await patch({ cover_uri: uri });
+          await patch({ cover_uri: uri, cover_source: source });
         }}
         onColor={(c) => patch({ cover_color: c })}
       />

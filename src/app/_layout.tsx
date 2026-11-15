@@ -8,16 +8,23 @@ import {
 } from '@expo-google-fonts/jetbrains-mono';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { SQLiteProvider } from 'expo-sqlite';
+import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { localizeCovers } from '@/lib/cloud-app';
 import { migrate } from '@/lib/db';
 import { CloudAgent } from '@/components/cloud';
 import { C } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+async function init(db: SQLiteDatabase) {
+  await migrate(db);
+  // finishes downloading covers after a restore; does nothing otherwise
+  localizeCovers(db);
+}
 
 export default function RootLayout() {
   const [monoLoaded] = useMono({
@@ -37,7 +44,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <SQLiteProvider databaseName="kitapligim.db" onInit={migrate}>
+      <SQLiteProvider databaseName="kitapligim.db" onInit={init}>
         <StatusBar style="light" />
         <CloudAgent />
         <Stack
