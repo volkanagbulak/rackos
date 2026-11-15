@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
+import { AppVersion } from '@/components/app-version';
 import { Switch } from '@/components/cloud';
 import { BackBar, Chamfer, Display, Field, GhostButton, GlitchTitle, Hud, PrimaryButton, Screen, SectionLabel, Sheet, T } from '@/components/ui';
 import {
@@ -81,6 +82,7 @@ function Login() {
           </Pressable>
         </>
       )}
+      <AppVersion name={APP_NAME} />
     </ScrollView>
   );
 }
@@ -176,6 +178,8 @@ function Signed() {
           ])
         }
       />
+
+      <AppVersion name={APP_NAME} />
 
       <Sheet visible={!!confirm} onClose={() => setConfirm(null)}>
         {confirm ? (
