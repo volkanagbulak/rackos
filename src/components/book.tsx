@@ -3,8 +3,8 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { fmtDate, fmtShort, recNo, upperTr } from '@/lib/format';
-import type { Book, BookRow, Status } from '@/lib/types';
-import { C, F, LOAN_BADGE, STATUS, STATUS_ORDER } from '@/theme';
+import type { Book, BookRow, Owner, Status } from '@/lib/types';
+import { C, F, LOAN_BADGE, OWNER, OWNER_ORDER, STATUS, STATUS_ORDER } from '@/theme';
 
 import { Badge, Chamfer, Display, Segments, T } from './ui';
 
@@ -81,18 +81,21 @@ export function BookCard({ book }: { book: BookRow }) {
               {book.author}
             </T>
           ) : null}
-          {reading ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-              <Segments total={10} filled={Math.round(pct * 10)} color={C.red} />
-              <T style={{ fontSize: 11, fontFamily: F.monoBold, color: C.red }}>
-                {book.page_count ? `${book.current_page}/${book.page_count}` : `s. ${book.current_page}`}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+            {reading ? (
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Segments total={10} filled={Math.round(pct * 10)} color={C.red} />
+                <T style={{ fontSize: 11, fontFamily: F.monoBold, color: C.red }}>
+                  {book.page_count ? `${book.current_page}/${book.page_count}` : `s. ${book.current_page}`}
+                </T>
+              </View>
+            ) : (
+              <T style={{ flex: 1, fontSize: 11, color: C.muted }} numberOfLines={1}>
+                {line}
               </T>
-            </View>
-          ) : line ? (
-            <T style={{ fontSize: 11, color: C.muted, marginTop: 4 }} numberOfLines={1}>
-              {line}
-            </T>
-          ) : null}
+            )}
+            <OwnerTag owner={book.owner} />
+          </View>
         </View>
         <View style={{ position: 'absolute', right: 14, top: 12, gap: 4, alignItems: 'flex-end' }}>
           <StatusBadge status={book.status} />
@@ -125,6 +128,48 @@ export function StatusPicker({ value, onChange }: { value: Status; onChange: (s:
             }}>
             <T style={{ fontSize: 10, fontFamily: on ? F.monoX : F.monoBold, color: on ? st.fg : C.muted2 }}>
               {s === 'yarim' ? 'YARIM' : st.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Small outlined name tag in the owner's color. */
+export function OwnerTag({ owner, size = 10 }: { owner: Owner; size?: number }) {
+  const o = OWNER[owner] ?? OWNER.volkan;
+  return (
+    <View style={{ borderWidth: 1, borderColor: o.color, paddingHorizontal: 6, paddingVertical: 1 }}>
+      <T style={{ fontSize: size, fontFamily: F.monoBold, color: o.color }}>{o.label}</T>
+    </View>
+  );
+}
+
+/** Two-way owner picker: Volkan / Kübra. */
+export function OwnerPicker({ value, onChange }: { value: Owner; onChange: (o: Owner) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      {OWNER_ORDER.map((k) => {
+        const on = k === value;
+        const o = OWNER[k];
+        return (
+          <Pressable
+            key={k}
+            onPress={() => onChange(k)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            style={{
+              flex: 1,
+              height: 40,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: on ? `${o.color}14` : C.card,
+              borderWidth: 1,
+              borderColor: on ? o.color : C.line2,
+            }}>
+            <T style={{ fontSize: 11, fontFamily: on ? F.monoX : F.monoBold, color: on ? o.color : C.muted2 }}>
+              {`${on ? '●' : '○'} ${o.label}`}
             </T>
           </Pressable>
         );

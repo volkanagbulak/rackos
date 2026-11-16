@@ -1,9 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { colorForTitle } from './format';
-import type { Activity, ActivityKind, Book, BookRow, Loan, Mood, Quote, Shelf, Status } from './types';
+import type { Activity, ActivityKind, Book, BookRow, Loan, Mood, Owner, Quote, Shelf, Status } from './types';
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -14,6 +14,11 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
     // v2: where an internet cover came from, so backups can store the link instead of the image
     const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(books)');
     if (!cols.some((c) => c.name === 'cover_source')) await db.execAsync('ALTER TABLE books ADD COLUMN cover_source TEXT');
+  }
+  if (current < 3) {
+    // v3: whose copy the book is; everything already in the library is Volkan's
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(books)');
+    if (!cols.some((c) => c.name === 'owner')) await db.execAsync("ALTER TABLE books ADD COLUMN owner TEXT NOT NULL DEFAULT 'volkan'");
   }
   await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 }
@@ -119,14 +124,15 @@ export interface NewBook {
   cover_source?: string | null;
   cover_color?: string | null;
   status?: Status;
+  owner?: Owner;
 }
 
 export async function addBook(db: SQLiteDatabase, b: NewBook): Promise<number> {
   const status = b.status ?? 'okunacak';
   const ts = now();
   const res = await db.runAsync(
-    `INSERT INTO books (isbn, title, author, publisher, page_count, cover_uri, cover_source, cover_color, status, started_at, finished_at, current_page, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO books (isbn, title, author, publisher, page_count, cover_uri, cover_source, cover_color, status, owner, started_at, finished_at, current_page, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     b.isbn ?? null,
     b.title.trim(),
     b.author?.trim() || null,
@@ -136,6 +142,7 @@ export async function addBook(db: SQLiteDatabase, b: NewBook): Promise<number> {
     b.cover_source ?? null,
     b.cover_color ?? colorForTitle(b.title),
     status,
+    b.owner ?? 'volkan',
     status === 'okunuyor' || status === 'okundu' ? ts : null,
     status === 'okundu' ? ts : null,
     status === 'okundu' ? (b.page_count ?? 0) : 0,
@@ -157,6 +164,7 @@ export type BookPatch = Partial<
     | 'cover_uri'
     | 'cover_source'
     | 'cover_color'
+    | 'owner'
     | 'current_page'
     | 'started_at'
     | 'finished_at'
@@ -358,3 +366,12 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: string)
 }
 
 export type { Mood };
+
+/** Owner picked for the previous book, so a run of the same person's books needs one choice. */
+export async function lastOwner(db: SQLiteDatabase): Promise<Owner> {
+  return (await getSetting(db, 'last_owner')) === 'kubra' ? 'kubra' : 'volkan';
+}
+
+export function rememberOwner(db: SQLiteDatabase, owner: Owner): Promise<void> {
+  return setSetting(db, 'last_owner', owner);
+}

@@ -1,12 +1,12 @@
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert, notify } from '@/components/notice';
-import { Cover, StatusBadge } from '@/components/book';
+import { Cover, OwnerPicker, StatusBadge } from '@/components/book';
 import {
   Chamfer,
   Display,
@@ -22,10 +22,10 @@ import {
   useKeyboard,
 } from '@/components/ui';
 import { saveRemoteCover } from '@/lib/covers';
-import { addBook, findByIsbn } from '@/lib/db';
-import { fmtDate } from '@/lib/format';
+import { addBook, findByIsbn, lastOwner, rememberOwner } from '@/lib/db';
+import { colorForTitle, fmtDate } from '@/lib/format';
 import { lookupIsbn, normalizeIsbn } from '@/lib/isbn';
-import type { BookRow } from '@/lib/types';
+import type { BookRow, LookupResult, Owner } from '@/lib/types';
 import { C, F } from '@/theme';
 
 export default function Scan() {
@@ -36,6 +36,14 @@ export default function Scan() {
   const [manual, setManual] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [dupe, setDupe] = useState<{ book: BookRow; isbn: string } | null>(null);
+  // A lookup hit waits here until the owner is chosen and it is confirmed.
+  const [found, setFound] = useState<{ isbn: string; r: LookupResult } | null>(null);
+  const [owner, setOwner] = useState<Owner>('volkan');
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    lastOwner(db).then(setOwner);
+  }, [db]);
   const [focused, setFocused] = useState(true);
   const lock = useRef(false);
 
@@ -56,7 +64,20 @@ export default function Scan() {
         router.replace({ pathname: '/elle-ekle', params: { isbn } });
         return;
       }
-      setBusy('> kapak indiriliyor…');
+      setFound({ isbn, r });
+    } catch {
+      Alert.alert('Bağlantı hatası', 'Kitap bilgisi alınamadı. İnternetini kontrol et ya da elle ekle.');
+      lock.current = false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const confirmFound = async () => {
+    if (!found || adding) return;
+    const { isbn, r } = found;
+    setAdding(true);
+    try {
       const cover = r.coverUrl ? await saveRemoteCover(r.coverUrl) : null;
       const id = await addBook(db, {
         isbn,
@@ -66,14 +87,42 @@ export default function Scan() {
         page_count: r.pageCount,
         cover_uri: cover,
         cover_source: r.coverUrl,
+        owner,
       });
+      await rememberOwner(db, owner);
+      setFound(null);
       notify.ok('KAYIT_TAMAM', `${r.title} kitaplığa eklendi`);
       router.replace(`/kitap/${id}`);
     } catch {
-      Alert.alert('Bağlantı hatası', 'Kitap bilgisi alınamadı. İnternetini kontrol et ya da elle ekle.');
-      lock.current = false;
+      Alert.alert('Kayıt hatası', 'Kitap eklenemedi. Tekrar dene.');
     } finally {
-      setBusy(null);
+      setAdding(false);
+    }
+  };
+
+  const editFound = async () => {
+    if (!found || adding) return;
+    const { isbn, r } = found;
+    setAdding(true);
+    try {
+      const cover = r.coverUrl ? await saveRemoteCover(r.coverUrl) : null;
+      setFound(null);
+      router.replace({
+        pathname: '/elle-ekle',
+        params: {
+          found: '1',
+          isbn,
+          title: r.title,
+          author: r.author ?? '',
+          publisher: r.publisher ?? '',
+          pages: r.pageCount ? String(r.pageCount) : '',
+          owner,
+          cover: cover ?? '',
+          coverSource: cover ? (r.coverUrl ?? '') : '',
+        },
+      });
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -119,7 +168,7 @@ export default function Scan() {
             facing="back"
             enableTorch={torch}
             barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a'] }}
-            onBarcodeScanned={busy || dupe ? undefined : onScanned}
+            onBarcodeScanned={busy || dupe || found ? undefined : onScanned}
           />
         ) : null}
         {!granted ? (
@@ -229,6 +278,49 @@ export default function Scan() {
                   create(isbn);
                 }}
               />
+            </View>
+          </>
+        ) : null}
+      </Sheet>
+
+      <Sheet
+        visible={!!found}
+        onClose={() => {
+          setFound(null);
+          setManual('');
+          lock.current = false;
+        }}>
+        {found ? (
+          <>
+            <Chamfer border={C.mint} bg="rgba(61,220,151,0.08)" cut={8} style={{ padding: 10 }}>
+              <T style={{ fontFamily: F.monoBold, fontSize: 12, color: C.mint }}>{`KAYIT_BULUNDU · ISBN ${found.isbn}`}</T>
+            </Chamfer>
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              <Cover
+                book={{ title: found.r.title, author: found.r.author, cover_uri: found.r.coverUrl, cover_color: colorForTitle(found.r.title) }}
+                width={76}
+                height={112}
+              />
+              <View style={{ flex: 1, gap: 4, justifyContent: 'center' }}>
+                <Display style={{ fontSize: 20 }}>{found.r.title}</Display>
+                <T style={{ fontSize: 12, color: C.muted2 }}>{[found.r.author, found.r.publisher].filter(Boolean).join(' · ')}</T>
+                {found.r.pageCount ? <T style={{ fontSize: 11, color: C.muted }}>{`> ${found.r.pageCount} sayfa`}</T> : null}
+              </View>
+            </View>
+            <SectionLabel>SAHİP</SectionLabel>
+            <OwnerPicker value={owner} onChange={setOwner} />
+            <PrimaryButton label={adding ? 'EKLENİYOR…' : 'KİTAPLIĞA EKLE'} onPress={confirmFound} disabled={adding} />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <GhostButton
+                style={{ flex: 1 }}
+                label="BAŞKA TARA"
+                onPress={() => {
+                  setFound(null);
+                  setManual('');
+                  lock.current = false;
+                }}
+              />
+              <GhostButton style={{ flex: 1 }} label="DÜZENLEYEREK EKLE" onPress={editFound} />
             </View>
           </>
         ) : null}

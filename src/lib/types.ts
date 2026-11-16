@@ -1,5 +1,8 @@
 export type Status = 'okunacak' | 'okunuyor' | 'okundu' | 'yarim';
 
+/** Whose copy the book is. */
+export type Owner = 'volkan' | 'kubra';
+
 export type Mood = 'huzur' | 'huzun' | 'carpici' | 'gergin' | 'ask';
 
 export interface Book {
@@ -14,6 +17,7 @@ export interface Book {
   cover_source: string | null;
   cover_color: string;
   status: Status;
+  owner: Owner;
   current_page: number;
   started_at: string | null;
   finished_at: string | null;

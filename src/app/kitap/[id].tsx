@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Alert } from '@/components/notice';
-import { Cover, StatusPicker } from '@/components/book';
+import { Cover, OwnerTag, StatusPicker } from '@/components/book';
 import { CoverSheet } from '@/components/cover-sheet';
 import { DatePickerSheet, plusDays, plusMonths, todayNoon } from '@/components/date-picker';
 import {
@@ -170,6 +170,15 @@ export default function BookDetail() {
           </Pressable>
           <Display style={{ fontSize: 24, color: C.white, textAlign: 'center', marginTop: 14 }}>{book.title}</Display>
           <T style={{ fontSize: 12, color: C.muted2, textAlign: 'center' }}>{[book.author, book.publisher].filter(Boolean).join(' · ')}</T>
+          <Pressable
+            onPress={() => patch({ owner: book.owner === 'kubra' ? 'volkan' : 'kubra' })}
+            accessibilityLabel="Kitabın sahibini değiştir"
+            hitSlop={8}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+            <T style={{ fontSize: 10, color: C.muted }}>SAHİP</T>
+            <OwnerTag owner={book.owner} size={11} />
+            <T style={{ fontSize: 11, color: C.muted }}>⇄</T>
+          </Pressable>
         </View>
 
         <View style={{ gap: 8 }}>

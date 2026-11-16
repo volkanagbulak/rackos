@@ -1,4 +1,4 @@
-import type { Status } from './lib/types';
+import type { Owner, Status } from './lib/types';
 
 export const C = {
   bg: '#0B0D12',
@@ -43,3 +43,10 @@ export const STATUS: Record<Status, { label: string; bg: string; fg: string }> =
 export const LOAN_BADGE = { label: 'ÖDÜNÇTE', bg: C.mint, fg: C.dark };
 
 export const STATUS_ORDER: Status[] = ['okunacak', 'okunuyor', 'okundu', 'yarim'];
+
+export const OWNER: Record<Owner, { label: string; color: string }> = {
+  volkan: { label: 'VOLKAN', color: C.cyan },
+  kubra: { label: 'KÜBRA', color: C.orange },
+};
+
+export const OWNER_ORDER: Owner[] = ['volkan', 'kubra'];

@@ -9,8 +9,8 @@ import { CloudChip, RestoreOffer } from '@/components/cloud';
 import { BottomNav, Hud, IconButton, IconSearch, IconX, Screen, SysHeader, T } from '@/components/ui';
 import { listBooks, listBooksInShelf, listShelves, recentActivity } from '@/lib/db';
 import { terminalName } from '@/lib/format';
-import type { Activity, BookRow } from '@/lib/types';
-import { C, F } from '@/theme';
+import type { Activity, BookRow, Owner } from '@/lib/types';
+import { C, F, OWNER, OWNER_ORDER } from '@/theme';
 
 type Tab = 'tumu' | 'okunacak' | 'okundu' | 'odunc';
 const TABS: { key: Tab; label: string }[] = [
@@ -28,6 +28,7 @@ export default function Library() {
   const [log, setLog] = useState<Activity[]>([]);
   const [shelfName, setShelfName] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('tumu');
+  const [owner, setOwner] = useState<Owner | null>(null);
 
   const load = useCallback(
     async (alive: () => boolean = () => true) => {
@@ -56,6 +57,7 @@ export default function Library() {
 
   const shown = useMemo(() => {
     const filtered = books.filter((b) => {
+      if (owner && b.owner !== owner) return false;
       if (tab === 'okunacak') return b.status === 'okunacak';
       if (tab === 'okundu') return b.status === 'okundu';
       if (tab === 'odunc') return !!b.loan_person;
@@ -63,7 +65,7 @@ export default function Library() {
     });
     // Books being read first, then newest.
     return [...filtered].sort((a, b) => Number(b.status === 'okunuyor') - Number(a.status === 'okunuyor'));
-  }, [books, tab]);
+  }, [books, tab, owner]);
 
   const active = books.filter((b) => b.status === 'okunuyor').length;
   const out = books.filter((b) => b.loan_person).length;
@@ -111,6 +113,22 @@ export default function Library() {
           <IconX size={14} color={C.muted} />
         </Pressable>
       ) : null}
+
+      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 16, marginBottom: 10 }}>
+        {[null, ...OWNER_ORDER].map((k) => {
+          const on = k === owner;
+          const color = k ? OWNER[k].color : C.text;
+          const count = k ? books.filter((b) => b.owner === k).length : books.length;
+          return (
+            <Pressable
+              key={k ?? 'all'}
+              onPress={() => setOwner(k)}
+              style={{ paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: on ? color : C.line2, backgroundColor: on ? `${color}14` : 'transparent' }}>
+              <T style={{ fontFamily: F.monoBold, fontSize: 11, color: on ? color : C.muted }}>{`${k ? OWNER[k].label : 'TÜMÜ'} ${count}`}</T>
+            </Pressable>
+          );
+        })}
+      </View>
 
       <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line, marginBottom: 16 }}>
         {TABS.map((t) => {
