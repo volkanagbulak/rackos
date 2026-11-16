@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
+import { Alert } from '@/components/notice';
 import { BottomNav, Chamfer, Field, PrimaryButton, Screen, SectionLabel, Segments, Sheet, SysHeader, T } from '@/components/ui';
 import { addShelf, deleteShelf, listBooksInShelf, listShelves, renameShelf } from '@/lib/db';
 import { terminalName, upperTr } from '@/lib/format';

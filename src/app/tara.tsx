@@ -2,9 +2,10 @@ import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'ex
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Alert, notify } from '@/components/notice';
 import { Cover, StatusBadge } from '@/components/book';
 import {
   Chamfer,
@@ -66,6 +67,7 @@ export default function Scan() {
         cover_uri: cover,
         cover_source: r.coverUrl,
       });
+      notify.ok('KAYIT_TAMAM', `${r.title} kitaplığa eklendi`);
       router.replace(`/kitap/${id}`);
     } catch {
       Alert.alert('Bağlantı hatası', 'Kitap bilgisi alınamadı. İnternetini kontrol et ya da elle ekle.');

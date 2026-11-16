@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
+import { Alert, notify } from '@/components/notice';
 import { AppVersion } from '@/components/app-version';
 import { Switch } from '@/components/cloud';
 import {
@@ -88,7 +89,7 @@ function Login() {
               if (!email.trim()) return Alert.alert('E-postanı yaz', 'Sıfırlama bağlantısı bu adrese gönderilecek.');
               run(async () => {
                 await resetPassword(email);
-                Alert.alert('Gönderildi', 'Şifre sıfırlama bağlantısı e-postana gönderildi.');
+                notify.ok('GÖNDERİLDİ', 'Şifre sıfırlama bağlantısı e-postana gitti');
               });
             }}
             style={{ alignItems: 'center', paddingVertical: 4 }}>
@@ -150,6 +151,7 @@ function Signed() {
         onPress={async () => {
           try {
             await backupNow(db);
+            notify.ok('YEDEK_TAMAM', 'Bulut yedeği alındı');
           } catch (e) {
             Alert.alert('Yedeklenemedi', e instanceof Error && e.message === 'timeout' ? 'İnternet bağlantını kontrol et.' : String(e));
           }
@@ -220,7 +222,8 @@ function Signed() {
                     try {
                       await restore(db, confirm.id);
                       setConfirm(null);
-                      Alert.alert('Geri yüklendi', undefined, [{ text: 'Tamam', onPress: () => router.dismissTo('/') }]);
+                      notify.ok('GERİ_YÜKLENDİ', 'Veriler yedekten geri geldi');
+                      router.dismissTo('/');
                     } catch (e) {
                       Alert.alert('Geri yüklenemedi', e instanceof Error && e.message === 'timeout' ? 'İnternet bağlantını kontrol et.' : String(e));
                     }

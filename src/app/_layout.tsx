@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { localizeCovers } from '@/lib/cloud-app';
 import { migrate } from '@/lib/db';
 import { CloudAgent } from '@/components/cloud';
+import { NoticeHost } from '@/components/notice';
 import { C } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -54,6 +55,7 @@ export default function RootLayout() {
             animation: 'fade',
           }}
         />
+        <NoticeHost />
       </SQLiteProvider>
     </SafeAreaProvider>
   );

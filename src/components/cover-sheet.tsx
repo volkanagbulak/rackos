@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
+import { Alert } from '@/components/notice';
 import { pickCover, saveRemoteCover } from '@/lib/covers';
 import { COVER_COLORS } from '@/lib/format';
 import { lookupIsbn } from '@/lib/isbn';

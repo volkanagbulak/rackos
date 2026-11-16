@@ -1,8 +1,9 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Alert } from '@/components/notice';
 import { Cover, StatusPicker } from '@/components/book';
 import { CoverSheet } from '@/components/cover-sheet';
 import { DatePickerSheet, plusDays, plusMonths, todayNoon } from '@/components/date-picker';

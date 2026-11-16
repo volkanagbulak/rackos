@@ -1,9 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
 
+import { Alert } from '@/components/notice';
 import { LogLine } from '@/components/log';
 import { BottomNav, Chamfer, Display, Field, Hud, PrimaryButton, Screen, SectionLabel, Sheet, SysHeader, T } from '@/components/ui';
 import {

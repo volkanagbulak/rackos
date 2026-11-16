@@ -1,7 +1,8 @@
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
+import { Alert, notify } from '@/components/notice';
 import { GhostButton, T } from '@/components/ui';
 import { C } from '@/theme';
 
@@ -19,11 +20,11 @@ export function AppVersion({ name }: { name: string }) {
     setBusy(true);
     try {
       const r = await Updates.checkForUpdateAsync();
-      if (!r.isAvailable) return Alert.alert('Güncel', 'Yeni güncelleme yok.');
+      if (!r.isAvailable) return notify.info('GÜNCEL', 'Yeni güncelleme yok');
       await Updates.fetchUpdateAsync();
       Alert.alert('Güncelleme indi', 'Uygulama yeniden başlatılacak.', [{ text: 'Tamam', onPress: () => Updates.reloadAsync() }]);
     } catch {
-      Alert.alert('Kontrol edilemedi', 'İnternet bağlantını kontrol et.');
+      notify.err('KONTROL_EDİLEMEDİ', 'İnternet bağlantını kontrol et');
     } finally {
       setBusy(false);
     }

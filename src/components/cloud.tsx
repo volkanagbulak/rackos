@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Alert } from '@/components/notice';
 import { Chamfer, Display, PrimaryButton, T } from '@/components/ui';
 import { checkPending, latestBackup, markOfferDone, maybeBackup, offerDone, restore, startCloud, useCloud, type BackupMeta, type CloudStatus } from '@/lib/cloud';
 import { summarize } from '@/lib/cloud-app';

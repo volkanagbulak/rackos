@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Alert } from '@/components/notice';
 import { DateField, plusDays, plusMonths, todayNoon } from '@/components/date-picker';
 import { BackBar, Chip, Display, Field, KeyboardScroll, PrimaryButton, Screen, T } from '@/components/ui';
 import { getBook, lendBook, recentBorrowers } from '@/lib/db';

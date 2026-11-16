@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Alert, notify } from '@/components/notice';
 import { Cover, StatusPicker } from '@/components/book';
 import { CoverSheet } from '@/components/cover-sheet';
 import { BackBar, Field, GlitchTitle, IconCam, KeyboardScroll, PrimaryButton, Screen, SectionLabel, T } from '@/components/ui';
@@ -53,6 +54,7 @@ export default function ManualAdd() {
         cover_color: effectiveColor,
         status,
       });
+      notify.ok('KAYIT_TAMAM', `${title} kitaplığa eklendi`);
       router.replace(`/kitap/${id}`);
     } finally {
       setSaving(false);
