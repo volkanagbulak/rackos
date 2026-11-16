@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { DateField, plusDays, plusMonths, todayNoon } from '@/components/date-picker';
-import { BackBar, Chip, Display, Field, PrimaryButton, Screen, T } from '@/components/ui';
+import { BackBar, Chip, Display, Field, KeyboardScroll, PrimaryButton, Screen, T } from '@/components/ui';
 import { getBook, lendBook, recentBorrowers } from '@/lib/db';
 import type { BookRow } from '@/lib/types';
 import { C } from '@/theme';
@@ -33,9 +33,9 @@ export default function Lend() {
 
   return (
     <Screen glow={false}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <>
         <BackBar />
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <KeyboardScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }} keyboardShouldPersistTaps="handled">
           <View style={{ gap: 4 }}>
             <T style={{ fontSize: 11, color: C.mint }}>{'// ÖDÜNÇ_KAYDI'}</T>
             <Display style={{ fontSize: 22, color: C.white }}>{book?.title ?? ''}</Display>
@@ -67,8 +67,8 @@ export default function Lend() {
           <Field label="Not" value={note} onChangeText={setNote} placeholder="örn. tatile götürecek" />
           <PrimaryButton label="KAYDET" onPress={save} style={{ marginTop: 6 }} />
           <T style={{ fontSize: 10, color: C.muted, textAlign: 'center' }}>{'> geri gelince detayda "GERİ ALDIM" de.'}</T>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScroll>
+      </>
     </Screen>
   );
 }

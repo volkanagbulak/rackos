@@ -18,6 +18,7 @@ import {
   SectionLabel,
   Sheet,
   T,
+  useKeyboard,
 } from '@/components/ui';
 import { saveRemoteCover } from '@/lib/covers';
 import { addBook, findByIsbn } from '@/lib/db';
@@ -27,6 +28,7 @@ import type { BookRow } from '@/lib/types';
 import { C, F } from '@/theme';
 
 export default function Scan() {
+  const kb = useKeyboard();
   const db = useSQLiteContext();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -97,7 +99,7 @@ export default function Scan() {
   const granted = permission?.granted;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, paddingBottom: kb.height }} edges={['top', 'bottom']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12 }}>
         <IconButton label="Kapat" onPress={() => router.back()}>
           <IconX />

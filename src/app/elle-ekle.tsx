@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { Cover, StatusPicker } from '@/components/book';
 import { CoverSheet } from '@/components/cover-sheet';
-import { BackBar, Field, GlitchTitle, IconCam, PrimaryButton, Screen, SectionLabel, T } from '@/components/ui';
+import { BackBar, Field, GlitchTitle, IconCam, KeyboardScroll, PrimaryButton, Screen, SectionLabel, T } from '@/components/ui';
 import { deleteCover } from '@/lib/covers';
 import { addBook } from '@/lib/db';
 import { colorForTitle } from '@/lib/format';
@@ -61,9 +61,9 @@ export default function ManualAdd() {
 
   return (
     <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <>
         <BackBar />
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <KeyboardScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }} keyboardShouldPersistTaps="handled">
           <GlitchTitle size={24}>YENİ_KAYIT</GlitchTitle>
           {params.isbn ? (
             <View style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: C.line2, padding: 10 }}>
@@ -109,8 +109,8 @@ export default function ManualAdd() {
           <StatusPicker value={status} onChange={setStatus} />
 
           <PrimaryButton label="KİTAPLIĞA EKLE" onPress={save} disabled={saving} style={{ marginTop: 10 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScroll>
+      </>
 
       <CoverSheet
         visible={sheet}

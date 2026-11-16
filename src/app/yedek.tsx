@@ -1,11 +1,25 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
 import { AppVersion } from '@/components/app-version';
 import { Switch } from '@/components/cloud';
-import { BackBar, Chamfer, Display, Field, GhostButton, GlitchTitle, Hud, PrimaryButton, Screen, SectionLabel, Sheet, T } from '@/components/ui';
+import {
+  BackBar,
+  Chamfer,
+  Display,
+  Field,
+  GhostButton,
+  GlitchTitle,
+  Hud,
+  KeyboardScroll,
+  PrimaryButton,
+  Screen,
+  SectionLabel,
+  Sheet,
+  T,
+} from '@/components/ui';
 import {
   authMessage,
   backupNow,
@@ -29,10 +43,10 @@ export default function Backup() {
   const s = useCloud();
   return (
     <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <>
         <BackBar title={`// ${APP_NAME} · BULUT_YEDEK`} />
         {!s.ready ? <ActivityIndicator color={C.cyan} style={{ marginTop: 40 }} /> : s.user ? <Signed /> : <Login />}
-      </KeyboardAvoidingView>
+      </>
     </Screen>
   );
 }
@@ -54,7 +68,7 @@ function Login() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }} keyboardShouldPersistTaps="handled">
       <GlitchTitle>BULUT YEDEK</GlitchTitle>
       <Chamfer style={{ padding: 12, gap: 8 }}>
         <T style={{ fontSize: 11, color: C.muted2 }}>{'> verilerin telefonda kalır, kopyası bulutta durur'}</T>
@@ -83,7 +97,7 @@ function Login() {
         </>
       )}
       <AppVersion name={APP_NAME} />
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 
@@ -121,7 +135,7 @@ function Signed() {
         : { t: '● SENKRON TAMAM', c: C.mint };
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
+    <KeyboardScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 14 }}>
       <GlitchTitle>YEDEK</GlitchTitle>
       <Hud style={{ gap: 8 }}>
         <T style={{ fontFamily: F.monoX, fontSize: 10, color: statusLine.c }}>{statusLine.t}</T>
@@ -217,7 +231,7 @@ function Signed() {
           </>
         ) : null}
       </Sheet>
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 

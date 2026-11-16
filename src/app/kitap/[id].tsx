@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { Cover, StatusPicker } from '@/components/book';
 import { CoverSheet } from '@/components/cover-sheet';
@@ -16,6 +16,7 @@ import {
   IconCam,
   IconTrash,
   IconUsers,
+  KeyboardScroll,
   PrimaryButton,
   Screen,
   SectionLabel,
@@ -157,7 +158,7 @@ export default function BookDetail() {
           </IconButton>
         }
       />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 16 }} keyboardShouldPersistTaps="handled">
         {/* cover + title */}
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Pressable onPress={() => setEditor({ kind: 'cover' })} accessibilityLabel="Kapağı değiştir">
@@ -386,7 +387,7 @@ export default function BookDetail() {
             </Chamfer>
           </Pressable>
         </View>
-      </ScrollView>
+      </KeyboardScroll>
 
       {/* ---------- editors ---------- */}
       <CoverSheet

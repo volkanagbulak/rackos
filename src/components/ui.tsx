@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
   type PressableProps,
   ScrollView,
+  type ScrollViewProps,
   StyleSheet,
   Text,
   TextInput,
@@ -229,6 +230,7 @@ export function Field({
           {...rest}
           onFocus={(e) => {
             setFocused(true);
+            setTimeout(() => focusListeners.forEach((f) => f()), 0);
             rest.onFocus?.(e);
           }}
           onBlur={(e) => {
@@ -339,7 +341,7 @@ export function BottomNav({ active }: { active: NavKey }) {
   );
 }
 
-/** Bottom sheet in the theme: dark panel with a cyan top line. */
+/** Bottom sheet in the theme: dark panel with a cyan top line. Moves up above the keyboard. */
 export function Sheet({
   visible,
   onClose,
@@ -350,20 +352,86 @@ export function Sheet({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const kb = useKeyboard().height;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1, paddingBottom: kb }}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(4,5,8,0.7)' }} onPress={onClose} />
         <View style={{ backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.cyan, maxHeight: '88%' }}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 14 }}>
+          <KeyboardScroll padForKeyboard={false} contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: kb ? 20 : insets.bottom + 24, gap: 14 }}>
             <View style={{ alignSelf: 'center', width: 44, height: 4, backgroundColor: C.line2 }} />
             {children}
-          </ScrollView>
+          </KeyboardScroll>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
+  );
+}
+
+// ---------- keyboard ----------
+// Android draws edge-to-edge, so the window is not resized when the keyboard opens:
+// screens and sheets move their content up themselves.
+
+const focusListeners = new Set<() => void>();
+
+/** Keyboard height and the screen y of its top edge (height 0 when hidden). */
+export function useKeyboard() {
+  const [kb, setKb] = useState({ height: 0, top: 0 });
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb({ height: e.endCoordinates.height, top: e.endCoordinates.screenY }));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb({ height: 0, top: 0 }));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return kb;
+}
+
+/** ScrollView that scrolls the focused input above the keyboard and leaves room to do so. */
+export function KeyboardScroll({
+  children,
+  contentContainerStyle,
+  padForKeyboard = true,
+  onScroll,
+  ...rest
+}: ScrollViewProps & { padForKeyboard?: boolean }) {
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const kb = useKeyboard();
+
+  useEffect(() => {
+    const reveal = () => {
+      const { height, top } = kb;
+      if (!height) return;
+      const input = TextInput.State.currentlyFocusedInput();
+      input?.measure((_x, _y, _w, h, _px, pageY) => {
+        const overlap = pageY + h + 24 - top;
+        if (overlap > 0) ref.current?.scrollTo({ y: offset.current + overlap, animated: true });
+      });
+    };
+    focusListeners.add(reveal);
+    const t = setTimeout(reveal, 80);
+    return () => {
+      focusListeners.delete(reveal);
+      clearTimeout(t);
+    };
+  }, [kb]);
+
+  return (
+    <ScrollView
+      ref={ref}
+      keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={16}
+      {...rest}
+      onScroll={(e) => {
+        offset.current = e.nativeEvent.contentOffset.y;
+        onScroll?.(e);
+      }}
+      contentContainerStyle={[contentContainerStyle, padForKeyboard && kb.height ? { paddingBottom: kb.height + 40 } : null]}>
+      {children}
+    </ScrollView>
   );
 }
 
