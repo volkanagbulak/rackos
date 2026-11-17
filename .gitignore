@@ -45,3 +45,6 @@ example
 # local signing (never commit)
 credentials.json
 credentials/
+
+# delivery archives
+*.tgz
