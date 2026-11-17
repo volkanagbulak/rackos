@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
+import { QuoteShareSheet, type StoryQuote } from '@/components/quote-story';
 import { BottomNav, Chamfer, Screen, SysHeader, T } from '@/components/ui';
 import { allQuotes } from '@/lib/db';
 import { fmtShort } from '@/lib/format';
@@ -14,6 +15,7 @@ type Row = Quote & { title: string; author: string | null };
 export default function Quotes() {
   const db = useSQLiteContext();
   const [rows, setRows] = useState<Row[]>([]);
+  const [share, setShare] = useState<StoryQuote | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -43,7 +45,12 @@ export default function Quotes() {
                 <T style={{ fontFamily: F.monoBold, fontSize: 11, color: C.cyan, flexShrink: 1 }} numberOfLines={1}>
                   {`> ${item.title}${item.page ? ` · s. ${item.page}` : ''}`}
                 </T>
-                <T style={{ fontSize: 10, color: C.muted }}>{fmtShort(item.created_at)}</T>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <T style={{ fontSize: 10, color: C.muted }}>{fmtShort(item.created_at)}</T>
+                  <Pressable onPress={() => setShare(item)} hitSlop={10}>
+                    <T style={{ fontFamily: F.monoX, fontSize: 11, color: C.redText }}>PAYLAŞ</T>
+                  </Pressable>
+                </View>
               </View>
             </Chamfer>
           </Pressable>
@@ -55,6 +62,7 @@ export default function Quotes() {
         }
       />
       <BottomNav active="alinti" />
+      <QuoteShareSheet quote={share} onClose={() => setShare(null)} />
     </Screen>
   );
 }

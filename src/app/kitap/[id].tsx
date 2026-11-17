@@ -42,6 +42,7 @@ import {
   toggleShelf,
   updateBook,
 } from '@/lib/db';
+import { QuoteShareSheet, type StoryQuote } from '@/components/quote-story';
 import { fmtDate, fmtShort, recNo, terminalName, upperTr } from '@/lib/format';
 import { normalizeIsbn } from '@/lib/isbn';
 import type { BookRow, Mood, Quote, Shelf } from '@/lib/types';
@@ -80,6 +81,7 @@ export default function BookDetail() {
   const [shelves, setShelves] = useState<Shelf[]>([]);
   const [allShelves, setAllShelves] = useState<Shelf[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [share, setShare] = useState<StoryQuote | null>(null);
   const [page, setPageInput] = useState('');
   const [editor, setEditor] = useState<Editor | null>(null);
   const [draft, setDraft] = useState('');
@@ -374,7 +376,12 @@ export default function BookDetail() {
                 <Chamfer style={{ padding: 14 }}>
                   <View style={{ borderLeftWidth: 2, borderLeftColor: C.red, paddingLeft: 10, gap: 6 }}>
                     <T style={{ fontSize: 13, lineHeight: 20, color: C.text }}>{q.text}</T>
-                    {q.page ? <T style={{ fontSize: 10, color: C.muted }}>{`s. ${q.page}`}</T> : null}
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <T style={{ fontSize: 10, color: C.muted }}>{q.page ? `s. ${q.page}` : ''}</T>
+                      <Pressable onPress={() => setShare({ ...q, title: book.title, author: book.author })} hitSlop={10}>
+                        <T style={{ fontFamily: F.monoX, fontSize: 11, color: C.redText }}>PAYLAŞ</T>
+                      </Pressable>
+                    </View>
                   </View>
                 </Chamfer>
               </Pressable>
@@ -507,6 +514,7 @@ export default function BookDetail() {
           </Pressable>
         </View>
       </Sheet>
+      <QuoteShareSheet quote={share} onClose={() => setShare(null)} />
     </Screen>
   );
 }

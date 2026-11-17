@@ -2,7 +2,7 @@
   "expo": {
     "name": "RACK//OS",
     "slug": "kitapligim",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kitapligim",
@@ -48,7 +48,10 @@
           "microphonePermission": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-sharing",
+      "./plugins/withLocalSigning",
+      "./plugins/withInstagramQuery"
     ],
     "experiments": {
       "reactCompiler": true
@@ -69,7 +72,10 @@
     "updates": {
       "url": "https://u.expo.dev/c4d1021b-8c7f-4182-97de-b26dc3df2592",
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     }
   }
 }

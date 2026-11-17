@@ -15,6 +15,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { localizeCovers } from '@/lib/cloud-app';
 import { migrate } from '@/lib/db';
+import { seedShelves } from '@/lib/seed-shelves';
 import { CloudAgent } from '@/components/cloud';
 import { NoticeHost } from '@/components/notice';
 import { C } from '@/theme';
@@ -23,6 +24,8 @@ SplashScreen.preventAutoHideAsync();
 
 async function init(db: SQLiteDatabase) {
   await migrate(db);
+  // one-time shelves from the bookcase photos; never adds books
+  await seedShelves(db).catch(() => {});
   // finishes downloading covers after a restore; does nothing otherwise
   localizeCovers(db);
 }
