@@ -24,7 +24,7 @@ SplashScreen.preventAutoHideAsync();
 
 async function init(db: SQLiteDatabase) {
   await migrate(db);
-  // one-time shelves from the bookcase photos; never adds books
+  // one-time shelf setup (series, collections, authors) and record fixes; never adds books
   await seedShelves(db).catch(() => {});
   // finishes downloading covers after a restore; does nothing otherwise
   localizeCovers(db);

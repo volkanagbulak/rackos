@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
 
 import { BookCard } from '@/components/book';
 import { LogLine } from '@/components/log';
@@ -12,13 +12,24 @@ import { terminalName } from '@/lib/format';
 import type { Activity, BookRow, Owner } from '@/lib/types';
 import { C, F, OWNER, OWNER_ORDER } from '@/theme';
 
-type Tab = 'tumu' | 'okunacak' | 'okundu' | 'odunc';
+type Tab = 'tumu' | 'okunacak' | 'yarim' | 'okundu' | 'odunc';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'tumu', label: 'TÜMÜ' },
   { key: 'okunacak', label: 'OKUNACAK' },
+  { key: 'yarim', label: 'YARIM' },
   { key: 'okundu', label: 'OKUNDU' },
   { key: 'odunc', label: 'ÖDÜNÇ' },
 ];
+
+const PAGE_SIZE = 20;
+
+function inTab(b: BookRow, tab: Tab): boolean {
+  if (tab === 'okunacak') return b.status === 'okunacak';
+  if (tab === 'yarim') return b.status === 'yarim';
+  if (tab === 'okundu') return b.status === 'okundu';
+  if (tab === 'odunc') return !!b.loan_person;
+  return true;
+}
 
 export default function Library() {
   const db = useSQLiteContext();
@@ -29,6 +40,10 @@ export default function Library() {
   const [shelfName, setShelfName] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('tumu');
   const [owner, setOwner] = useState<Owner | null>(null);
+  // Page belongs to a filter; a different tab, owner or shelf starts from page 1.
+  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const listRef = useRef<FlatList<BookRow>>(null);
+  const tabsY = useRef(0);
 
   const load = useCallback(
     async (alive: () => boolean = () => true) => {
@@ -55,17 +70,30 @@ export default function Library() {
     }, [load]),
   );
 
+  const ownerBooks = useMemo(() => (owner ? books.filter((b) => b.owner === owner) : books), [books, owner]);
+
+  const counts = useMemo(() => {
+    const c = {} as Record<Tab, number>;
+    for (const t of TABS) c[t.key] = ownerBooks.filter((b) => inTab(b, t.key)).length;
+    return c;
+  }, [ownerBooks]);
+
   const shown = useMemo(() => {
-    const filtered = books.filter((b) => {
-      if (owner && b.owner !== owner) return false;
-      if (tab === 'okunacak') return b.status === 'okunacak';
-      if (tab === 'okundu') return b.status === 'okundu';
-      if (tab === 'odunc') return !!b.loan_person;
-      return true;
-    });
+    const filtered = ownerBooks.filter((b) => inTab(b, tab));
     // Books being read first, then newest.
     return [...filtered].sort((a, b) => Number(b.status === 'okunuyor') - Number(a.status === 'okunuyor'));
-  }, [books, tab, owner]);
+  }, [ownerBooks, tab]);
+
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const filterKey = `${tab}|${owner ?? ''}|${shelfId ?? ''}`;
+  const current = paging.key === filterKey ? Math.min(paging.page, pages - 1) : 0;
+  const pageItems = shown.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+
+  const goTo = (p: number) => {
+    setPaging({ key: filterKey, page: Math.max(0, Math.min(p, pages - 1)) });
+    // Land on the tabs, so the first book of the new page is right below them.
+    listRef.current?.scrollToOffset({ offset: tabsY.current, animated: false });
+  };
 
   const active = books.filter((b) => b.status === 'okunuyor').length;
   const out = books.filter((b) => b.loan_person).length;
@@ -130,28 +158,47 @@ export default function Library() {
         })}
       </View>
 
-      <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line, marginBottom: 16 }}>
-        {TABS.map((t) => {
-          const on = t.key === tab;
-          return (
-            <Pressable
-              key={t.key}
-              onPress={() => setTab(t.key)}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: on ? C.cyan : 'transparent' }}>
-              <T style={{ fontFamily: F.monoBold, fontSize: 11, color: on ? C.text : C.muted }}>{on ? `[${t.label}]` : t.label}</T>
-            </Pressable>
-          );
-        })}
+      <View
+        onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)}
+        style={{ borderBottomWidth: 1, borderBottomColor: C.line, marginBottom: 16 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 8 }}>
+          {TABS.map((t) => {
+            const on = t.key === tab;
+            return (
+              <Pressable
+                key={t.key}
+                onPress={() => setTab(t.key)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: on ? C.cyan : 'transparent' }}>
+                <T style={{ fontFamily: F.monoBold, fontSize: 11, color: on ? C.text : C.muted }}>{on ? `[${t.label}]` : t.label}</T>
+                <T style={{ fontFamily: F.monoBold, fontSize: 11, color: on ? C.cyan : C.muted }}>{`[${counts[t.key]}]`}</T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
     </View>
   );
 
+  const footer =
+    pages > 1 ? (
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 20 }}>
+        <PagerButton label="‹ ÖNCEKİ" disabled={current === 0} onPress={() => goTo(current - 1)} />
+        <T style={{ fontFamily: F.monoBold, fontSize: 12, color: C.text }}>
+          {`SAYFA ${current + 1}`}
+          <T style={{ fontSize: 12, color: C.muted }}>{` / ${pages}`}</T>
+        </T>
+        <PagerButton label="SONRAKİ ›" disabled={current >= pages - 1} onPress={() => goTo(current + 1)} />
+      </View>
+    ) : undefined;
+
   return (
     <Screen>
       <FlatList
-        data={shown}
+        ref={listRef}
+        data={pageItems}
         keyExtractor={(b) => String(b.id)}
         ListHeaderComponent={header}
+        ListFooterComponent={footer}
         renderItem={({ item }) => (
           <View style={{ paddingHorizontal: 16 }}>
             <BookCard book={item} />
@@ -169,5 +216,17 @@ export default function Library() {
       />
       <BottomNav active="lib" />
     </Screen>
+  );
+}
+
+function PagerButton({ label, disabled, onPress }: { label: string; disabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={8}
+      style={{ paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: disabled ? C.line : C.cyan, opacity: disabled ? 0.4 : 1 }}>
+      <T style={{ fontFamily: F.monoBold, fontSize: 11, color: disabled ? C.muted : C.cyan }}>{label}</T>
+    </Pressable>
   );
 }

@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Alert, notify } from '@/components/notice';
 import { AppVersion } from '@/components/app-version';
 import { Switch } from '@/components/cloud';
+import { TransferPanel } from '@/components/transfer';
 import {
   BackBar,
   Chamfer,
@@ -97,6 +98,8 @@ function Login() {
           </Pressable>
         </>
       )}
+      <TransferPanel />
+
       <AppVersion name={APP_NAME} />
     </KeyboardScroll>
   );
@@ -194,6 +197,8 @@ function Signed() {
           ])
         }
       />
+
+      <TransferPanel />
 
       <AppVersion name={APP_NAME} />
 
