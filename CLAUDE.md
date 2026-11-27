@@ -1,0 +1,49 @@
+# RACK//OS — Claude için çalışma notları
+
+Uygulama: **RACK//OS** · klasör: `Projeler\mobil\rackos` · paket: `com.kitapligim.app`
+Expo SDK 58 · React Native 0.88 · Android
+
+## Kurallar
+- Kod değişikliklerini **doğrudan bu proje klasöründeki dosyalara** yaz; kullanıcıya yapıştırılacak kod verme.
+- **Asla `C:\b\...` build klasöründe kod düzenleme.** Orası her build'de projeden kopyalanır ve build sonunda silinir.
+- **Commit atma.** Commit'leri kullanıcı kendisi atar; Claude commit geçmişinde görünmemeli.
+- Değişiklik bittikten sonra aşağıdaki iki yoldan **uygun olanın** komutunu ver.
+
+## Hangisi: Update mi, Build mi?
+- **Sadece JS/TS, stil, metin, görsel (assets) değiştiyse → UPDATE** (OTA, telefona anında gelir).
+- **Native taraf değiştiyse → BUILD**: yeni bir `expo-*` / native paket eklendi ya da sürümü değişti,
+  `app.json`'da plugin, izin, ikon, splash, paket adı veya sürüm değişti, `plugins/` klasörü değişti.
+  Build sonrası yeni özellikleri OTA ile göndermek için de önce bu build telefonda olmalı.
+- Emin değilsen BUILD öner ve nedenini bir cümleyle söyle.
+
+## UPDATE (OTA)
+Proje klasöründe (PowerShell):
+```powershell
+npx eas-cli@latest update --channel production --environment production --platform android --message "<değişikliğin kısa Türkçe özeti>"
+```
+`--message` her seferinde yapılan değişikliğe göre doldurulur.
+
+## BUILD (yerel, telefona kur)
+Windows'ta uzun klasör yolu Gradle'ı bozduğu için proje önce kısa bir yola (`C:\b\r`) kopyalanır,
+orada derlenir, APK telefona kurulur ve projenin `dist\` klasörüne kopyalanır, **sonra build klasörü silinir.**
+Proje klasöründe PowerShell aç ve çalıştır:
+```powershell
+$P = (Get-Location).Path
+$B = "C:\b\r"
+if (Test-Path "$B\android") { Push-Location "$B\android"; .\gradlew --stop; Pop-Location }
+robocopy $P $B /MIR /XD android dist .git .expo /NFL /NDL /NJH /NJS /NP
+cd $B
+npx expo prebuild -p android --clean
+cd android
+Add-Content gradle.properties "`norg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m"
+.\gradlew assembleRelease
+adb install -r app\build\outputs\apk\release\app-release.apk
+New-Item -ItemType Directory -Force "$P\dist" | Out-Null
+Copy-Item app\build\outputs\apk\release\app-release.apk "$P\dist\rackos.apk" -Force
+.\gradlew --stop
+cd $P
+Remove-Item $B -Recurse -Force
+```
+- `robocopy` her build'de projenin **güncel** halini kopyalar (eski kodla build alınmaz).
+- Son satır build klasörünü siler; Gradle'ın genel önbelleği (`%USERPROFILE%\.gradle`) durduğu için sonraki build yine hızlıdır.
+- `adb` bulunamazsa: `Projeler\araclar\platform-tools\adb.exe` kullan.
