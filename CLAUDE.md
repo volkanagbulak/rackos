@@ -9,6 +9,11 @@ Expo SDK 58 · React Native 0.88 · Android
 - **Commit atma.** Commit'leri kullanıcı kendisi atar; Claude commit geçmişinde görünmemeli.
 - Değişiklik bittikten sonra aşağıdaki iki yoldan **uygun olanın** komutunu ver.
 
+## Paket yöneticisi: pnpm
+Bu proje **npm değil pnpm** kullanır (`pnpm-lock.yaml`, `.npmrc` içinde `node-linker=hoisted`).
+- Paket kurmak: `pnpm install` · paket eklemek: `pnpm add <paket>` · Expo paketi eklemek: `npx expo install <paket>`
+- `npm install` çalıştırma, `package-lock.json` oluşturma.
+
 ## Hangisi: Update mi, Build mi?
 - **Sadece JS/TS, stil, metin, görsel (assets) değiştiyse → UPDATE** (OTA, telefona anında gelir).
 - **Native taraf değiştiyse → BUILD**: yeni bir `expo-*` / native paket eklendi ya da sürümü değişti,
