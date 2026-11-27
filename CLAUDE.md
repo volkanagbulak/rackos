@@ -36,8 +36,7 @@ Proje klasöründe PowerShell aç ve çalıştır:
 $P = (Get-Location).Path
 $B = "C:\b\r"
 if (Test-Path "$B\android") { Push-Location "$B\android"; .\gradlew --stop; Pop-Location }
-robocopy $P $B /MIR /XD node_modules android dist .git .expo /NFL /NDL /NJH /NJS /NP
-cd $B
+if (Test-Path "$P\app.json") { robocopy $P $B /MIR /XD node_modules android dist .git .expo /NFL /NDL /NJH /NJS /NP; cd $B } else { Write-Host "DUR: proje klasöründe değilsin -> $P" -ForegroundColor Red }
 pnpm install --frozen-lockfile
 npx expo prebuild -p android --clean
 cd android
@@ -47,10 +46,14 @@ adb install -r app\build\outputs\apk\release\app-release.apk
 New-Item -ItemType Directory -Force "$P\dist" | Out-Null
 Copy-Item app\build\outputs\apk\release\app-release.apk "$P\dist\rackos.apk" -Force
 .\gradlew --stop
+adb kill-server
 cd $P
+Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
 Remove-Item $B -Recurse -Force
 ```
 - `robocopy` her build'de projenin **güncel** halini kopyalar (eski kodla build alınmaz); `node_modules` kopyalanmaz.
 - `pnpm install` paketleri ortak pnpm deposundan bağlar (aynı diskte olduğu için saniyeler sürer, ek yer kaplamaz).
 - Son satır build klasörünü siler; Gradle'ın genel önbelleği (`%USERPROFILE%\.gradle`) durduğu için sonraki build yine hızlıdır.
+- robocopy satırındaki kontrol, komutlar yanlışlıkla ana klasörde (`~`) çalıştırılırsa robocopy'nin bütün kullanıcı profilini kopyalamasını engeller.
+- `adb kill-server` ve java'yı kapatma: adb ve Gradle build klasörünü açık tuttuğu için onlar kapanmadan `C:\b\r` silinemiyor.
 - `adb` bulunamazsa: `Projeler\araclar\platform-tools\adb.exe` kullan.
