@@ -36,8 +36,9 @@ Proje klasöründe PowerShell aç ve çalıştır:
 $P = (Get-Location).Path
 $B = "C:\b\r"
 if (Test-Path "$B\android") { Push-Location "$B\android"; .\gradlew --stop; Pop-Location }
-robocopy $P $B /MIR /XD android dist .git .expo /NFL /NDL /NJH /NJS /NP
+robocopy $P $B /MIR /XD node_modules android dist .git .expo /NFL /NDL /NJH /NJS /NP
 cd $B
+pnpm install --frozen-lockfile
 npx expo prebuild -p android --clean
 cd android
 Add-Content gradle.properties "`norg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m"
@@ -49,6 +50,7 @@ Copy-Item app\build\outputs\apk\release\app-release.apk "$P\dist\rackos.apk" -Fo
 cd $P
 Remove-Item $B -Recurse -Force
 ```
-- `robocopy` her build'de projenin **güncel** halini kopyalar (eski kodla build alınmaz).
+- `robocopy` her build'de projenin **güncel** halini kopyalar (eski kodla build alınmaz); `node_modules` kopyalanmaz.
+- `pnpm install` paketleri ortak pnpm deposundan bağlar (aynı diskte olduğu için saniyeler sürer, ek yer kaplamaz).
 - Son satır build klasörünü siler; Gradle'ın genel önbelleği (`%USERPROFILE%\.gradle`) durduğu için sonraki build yine hızlıdır.
 - `adb` bulunamazsa: `Projeler\araclar\platform-tools\adb.exe` kullan.

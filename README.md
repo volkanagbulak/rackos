@@ -14,7 +14,7 @@ Editör açmana gerek yok, her şey terminalden.
 
 ```bash
 cd kitapligim
-npm install
+pnpm install
 ```
 
 ## 2a. APK al (önerilen, Android Studio gerekmez)
