@@ -48,3 +48,6 @@ credentials/
 
 # delivery archives
 *.tgz
+
+# kişisel kitap listesi, repoda tutulmaz
+rackos-kitap-listesi.md

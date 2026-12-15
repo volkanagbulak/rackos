@@ -1,72 +1,87 @@
 # RACK//OS
 
-Kişisel kitap kütüphanesi: barkodla ISBN tarama, okuma durumları, raflar, ödünç takibi, alıntılar ve istatistik.
-Veriler sadece telefonda (SQLite) tutulur, sunucu yok.
+Kişisel kitap kütüphanesi uygulaması. Android, Expo + React Native + TypeScript.
 
-## Gerekenler
+<p>
+  <img src="docs/screenshots/kitaplik.png" width="200" alt="Kitaplık">
+  <img src="docs/screenshots/raflar.png" width="200" alt="Raflar">
+  <img src="docs/screenshots/seri.png" width="200" alt="Seri rafı">
+  <img src="docs/screenshots/kitap.png" width="200" alt="Kitap detayı">
+</p>
 
-- Node.js 20 veya üstü
-- APK için ücretsiz bir Expo hesabı (https://expo.dev/signup)
+<sub>Ekran görüntüleri uygulamanın web derlemesinden, gerçek kitaplık verisiyle alındı; internet kapakları bu derlemede yüklenmediği için kapaklar renkli yer tutucu olarak görünüyor.</sub>
 
-Editör açmana gerek yok, her şey terminalden.
+## Özellikler
 
-## 1. Kurulum
+- **Barkodla ekleme:** kamerayla ISBN okut, kitap bilgisi ve kapak Google Books / Open Library'den gelir; bulunamazsa elle ekle
+- **Okuma takibi:** okunacak, okunuyor, okundu, yarım kaldı; sayfa ilerlemesi ve sistem günlüğü
+- **Kitaplık listesi:** durum sekmeleri ve sayaçları, sahip filtresi (iki kişinin kitapları ayrı tutulur), sayfalama
+- **Raflar:** seri, yayınevi koleksiyonu ve yazar rafları
+- **Ödünç takibi:** kime, ne zaman, ne zaman dönecek
+- **Alıntılar:** sayfa numarasıyla kaydet, tek dokunuşla Instagram hikâyesi olarak paylaş
+- **İstatistik:** okunan sayfa, raf dağılımı, yıllık hedef
+- **Kapak:** fotoğraf çek, galeriden seç ya da kitap rengi belirle
+
+## Veri
+
+- Tüm veri telefonda, **SQLite**'ta tutulur.
+- İsteğe bağlı **bulut yedek** (Firebase Auth + Firestore): açılışta ve çıkışta otomatik, son 7 günün yedeği saklanır, geri yükleme öncesi mevcut hâl ayrıca yedeklenir.
+- **Dışa / içe aktarma:** tüm kitaplık tek JSON dosyası olarak paylaşılabilir; içe aktarma yalnızca rafları günceller.
+
+## Teknoloji
+
+- Expo SDK 58, React Native 0.88, expo-router
+- TypeScript
+- expo-sqlite, expo-camera, expo-image-picker, expo-file-system
+- Firebase (Auth, Firestore)
+- pnpm
+
+## Kurulum
 
 ```bash
-cd kitapligim
 pnpm install
+npx expo start          # geliştirme
+npx tsc --noEmit        # tip kontrolü
+npx expo lint           # lint
 ```
 
-## 2a. APK al (önerilen, Android Studio gerekmez)
+## Derleme
+
+APK yerelde derlenir (bulut derleme kullanılmıyor):
 
 ```bash
-npx eas-cli@latest login
-npx eas-cli@latest build -p android --profile apk
+npx expo prebuild -p android --clean
+cd android && ./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-- İlk çalıştırmada "Create a new EAS project?" → **Y**, "Generate a new Android Keystore?" → **Y**.
-- Derleme Expo'nun sunucusunda yapılır (10–15 dk). Bitince terminalde bir link ve QR çıkar.
-- Linki telefonda aç, APK'yı indir, kur. Android "bilinmeyen kaynaklardan yükleme" izni isteyebilir.
+Windows'ta uzun klasör yolu Gradle'ı bozabilir; projeyi kısa bir yola (ör. `C:\b\r`) kopyalayıp orada derlemek gerekir. Ayrıntılı adımlar `CLAUDE.md`'de.
 
-Sonraki güncellemelerde sadece ikinci komutu tekrar çalıştırman yeterli.
-
-## 2b. Hızlı deneme (APK'sız)
-
-Telefona Play Store'dan **Expo Go** kur, sonra:
+Sadece JS/TS değişikliklerinde yeni APK gerekmez, OTA güncelleme yeterli:
 
 ```bash
-npx expo start
-```
-
-Çıkan QR'ı Expo Go ile okut. Kamera, galeri ve veritabanı Expo Go'da da çalışır.
-
-## 2c. Android Studio kuruluysa (USB ile telefona)
-
-```bash
-npx expo run:android --variant release
-```
-
-## Kontroller
-
-```bash
-npx tsc --noEmit   # tip kontrolü
-npx expo lint      # lint
+npx eas-cli@latest update --channel production --environment production --platform android --message "<değişiklik>"
 ```
 
 ## Yapı
 
 ```
 src/app/            ekranlar (expo-router)
-  index.tsx         kitaplık + sistem günlüğü
+  index.tsx         kitaplık, sekmeler, sayfalama, sistem günlüğü
   arama.tsx         arama ve sıralama
   tara.tsx          barkod tarama, elle ISBN, "zaten var" uyarısı
   elle-ekle.tsx     bulunamayan kitabı elle ekleme
   kitap/[id].tsx    kitap detayı (durum, sayfa, ödünç, kapak, raflar, his, alıntı, not)
   odunc/[id].tsx    ödünç verme
-  raflar.tsx        rack görünümü
-  istatistik.tsx    HUD istatistik ekranı
+  raflar.tsx        raf görünümü
+  istatistik.tsx    istatistik ekranı
   alintilar.tsx     tüm alıntılar
-src/components/     tema bileşenleri (kesik köşeli kutular, rozetler, sheet'ler)
-src/lib/            veritabanı, ISBN arama (Google Books + Open Library), kapak dosyaları
+  yedek.tsx         bulut yedek, dışa / içe aktarma
+src/components/     tema bileşenleri (kesik köşeli kartlar, rozetler, sheet'ler, alıntı hikâyesi)
+src/lib/            veritabanı, ISBN arama, kapaklar, bulut yedek, dışa / içe aktarma
 src/theme.ts        renkler ve rozet paleti
 ```
+
+## Lisans
+
+MIT
